@@ -1,0 +1,42 @@
+<!doctype html>
+<html lang="ko">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width,initial-scale=1,viewport-fit=cover">
+<meta name="robots" content="noindex,nofollow">
+<meta name="theme-color" content="#121a38">
+<title>토끼와 곰</title>
+<link rel="icon" href="icon.png">
+<link rel="apple-touch-icon" href="icon.png">
+<style>html,body{margin:0;height:100%;background:#121a38;color:#fff6ea;font:16px/1.6 sans-serif}body{display:flex;align-items:center;justify-content:center;text-align:center}main{padding:1.5rem}img{width:96px;border-radius:24px}</style>
+</head>
+<body>
+<main><img src="icon.png" alt=""><p id="msg">여는 중…</p></main>
+<script>
+/* 게임은 data.bin 안에 잠겨 있고, 초대 링크의 #k= 값이 열쇠다 (열쇠는 서버로 전송되지 않는다) */
+(async () => {
+  const say = t => { document.getElementById('msg').textContent = t; };
+  let saved = null; try { saved = localStorage.getItem('rb-key'); } catch (e) {}
+  const m = location.hash.match(/[#&]k=([A-Za-z0-9_-]{22})/);
+  const keys = [...new Set([m && m[1], saved].filter(Boolean))];
+  if (!keys.length) return say('잠겨 있어요. 받은 초대 링크로 들어와 주세요.');
+  if (!(window.crypto && crypto.subtle)) return say('이 브라우저에서는 열 수 없어요. 사파리나 크롬으로 열어 주세요.');
+  let data;
+  try { const r = await fetch('data.bin', { cache: 'no-cache' }); if (!r.ok) throw 0; data = new Uint8Array(await r.arrayBuffer()); }
+  catch (e) { return say('불러오지 못했어요. 인터넷을 확인하고 새로 고쳐 주세요.'); }
+  let html = null;
+  for (const k of keys) {
+    try {
+      const raw = Uint8Array.from(atob(k.replace(/-/g, '+').replace(/_/g, '/')), c => c.charCodeAt(0));
+      const key = await crypto.subtle.importKey('raw', raw, 'AES-GCM', false, ['decrypt']);
+      html = new TextDecoder().decode(await crypto.subtle.decrypt({ name: 'AES-GCM', iv: data.subarray(0, 12) }, key, data.subarray(12)));
+      window.RB_KEY = k; try { localStorage.setItem('rb-key', k); } catch (e) {}
+      break;
+    } catch (e) {}
+  }
+  if (html === null) return say('링크가 맞지 않아요. 받은 초대 링크로 다시 들어와 주세요.');
+  document.open(); document.write(html); document.close();
+})();
+</script>
+</body>
+</html>

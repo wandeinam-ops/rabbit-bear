@@ -20,7 +20,7 @@ const nameOf = w => (S.people[w]?.name || '').trim() || (charOf(w) ? Art.CH[char
 const tint = k => Art.ld(Art.CH[k].t, Art.mix(Art.CH[k].d, Art.NIGHT, .72));
 /* 산 것은 쿠폰과 같은 장부(tickets)에 kind 를 달아 적는다. 값이 0이면 처음부터 가진 것 */
 const owns = (w, kind, id) => ((kind === 'bg' ? PLACES.find(p => p.id === id) : ITEMS[id])?.cost === 0) || S.tickets.some(t => t.by === w && t.kind === kind && t.item === id);
-const SLOTS = ['head', 'face', 'neck', 'hand', 'feet'];
+const SLOTS = ['head', 'face', 'neck', 'hand', 'feet'], itemOf = id => ITEMS[id] || HID[id];
 function outfit(w) {
   const p = S.people[w] || {}, out = {};
   for (const s of SLOTS) { const id = p['w_' + s] ?? (s === 'head' && p.wear === 1 ? 'pin' : ''); if (id && Art.slotOf(id) === s && owns(w, 'item', id)) out[s] = id; }
@@ -219,8 +219,14 @@ function vShop() {
 const price = n => `<span class="num">${Art.acorn}${n}</span>`;
 function shopItems(me) {
   const on = outfit(me), worn = Object.values(on), count = Object.keys(ITEMS).filter(id => owns(me, 'item', id)).length;
-  return `<div class="cols"><section class="stage wide">${Art.portrait(me, { full: 1, pose: 'stand', wear: on })}<div><p>${worn.length ? worn.map(id => ITEMS[id].name).join(', ') : '오늘은 뭘 입어 볼까?'}</p><small>소품 ${count}/${Object.keys(ITEMS).length}개 모음</small>${worn.length ? '<button class="pill" data-a="undress">모두 벗기</button>' : ''}</div></section>
+  return `<div class="cols"><section class="stage wide">${Art.portrait(me, { full: 1, pose: 'stand', wear: on })}<div><p>${worn.length ? worn.map(id => itemOf(id).name).join(', ') : '오늘은 뭘 입어 볼까?'}</p><small>소품 ${count}/${Object.keys(ITEMS).length}개, 숨은 소품 ${HIDDEN.filter(h => owns(me, 'item', h.id)).length}/${HIDDEN.length}개</small>${worn.length ? '<button class="pill" data-a="undress">모두 벗기</button>' : ''}</div></section>
+${hidCard(me, worn)}
 ${THEMES.map(t => `<section class="card"><div class="row between"><h2>${t.name}</h2><span class="sub">${t.items.filter(([id]) => owns(me, 'item', id)).length}/${t.items.length}</span></div><div class="its">${t.items.map(([id, name, cost]) => { const mine = owns(me, 'item', id), w = worn.includes(id); return `<button class="${w ? 'on' : mine ? 'mine' : ''}" data-a="item|${id}" ${mine ? `aria-pressed="${w}"` : ''} aria-label="${name}${mine ? (w ? ', 입는 중' : ', 가진 것') : `, 도토리 ${cost}개`}"><i>${Art.wearIcon(id)}</i>${mine ? `<span>${w ? '입는 중' : '입기'}</span>` : price(cost)}</button>`; }).join('')}</div></section>`).join('')}</div>`;
+}
+/* 숨은 소품: 찾기 전에는 물음표만 보이고, 누르면 힌트가 나온다 */
+function hidCard(me, worn) {
+  const got = HIDDEN.filter(h => owns(me, 'item', h.id)).length;
+  return `<section class="card wide hid"><div class="row between"><h2>숨은 소품</h2><span class="sub">${got}/${HIDDEN.length}</span></div><div class="its">${HIDDEN.map((h, i) => { const mine = owns(me, 'item', h.id), w = worn.includes(h.id); return mine ? `<button class="${w ? 'on' : 'mine'}" data-a="item|${h.id}" aria-pressed="${w}" aria-label="${h.name}, ${w ? '입는 중' : '찾은 것'}"><i>${Art.wearIcon(h.id)}</i><span>${w ? '입는 중' : '입기'}</span></button>` : `<button class="q" data-a="sheet|hint|${h.id}" aria-label="${i + 1}번째 숨은 소품, 힌트 보기"><i><b>?</b></i><span>힌트</span></button>`; }).join('')}</div><small>살 수 없는 소품이에요. 조건을 채우면 깜짝 선물로 나와요.</small></section>`;
 }
 function shopBgs(me, you) {
   const now = bgOf(me);
@@ -336,13 +342,20 @@ ${feelBtns(s.feel)}<label for="f-date2">날짜<input type="date" id="f-date2" da
     const t = ITEMS[s.id], me = ui.me, lack = t.cost - C.ac[me], on = { ...outfit(me), [Art.slotOf(s.id)]: s.id };
     return head(t.name) + `<div class="prev" style="--t:${tint(castOf(me))}">${Art.portrait(me, { full: 1, wear: on })}</div><div class="row between"><span class="sub">${t.theme} 테마</span><span class="row num" style="gap:5px">내 도토리 ${Art.acorn}${fmt(C.ac[me])}</span></div><button class="big" data-a="buyit|item|${s.id}" ${lack > 0 ? 'disabled' : ''}>${Art.acorn}${t.cost}개로 사기</button>${lack > 0 ? `<small style="text-align:center">도토리 ${lack}개만 더 모으면 살 수 있어요.</small>` : ''}`;
   },
+  hint(s) {
+    const h = HID[s.id]; return head('아직 못 찾은 소품') + `<div class="qbox"><b>?</b><p>${h.hint}</p></div><small style="text-align:center">조건은 찾은 뒤에 알려 드려요.</small>`;
+  },
+  found(s) {
+    const h = HID[s.id], me = ui.me, on = { ...outfit(me), [Art.slotOf(s.id)]: s.id };
+    return `<div class="row between"><h2>숨은 소품을 찾았어요!</h2><button class="rb" data-a="close" aria-label="닫기">${I('x')}</button></div><div class="prev found" style="--t:${tint(castOf(me))}">${Art.portrait(me, { full: 1, pose: 'cheer', wear: on })}<b>${h.name}</b><small>${h.how}</small></div><div class="row"><button class="pill" data-a="close">나중에</button><button class="big grow" data-a="wearit|${s.id}">바로 입기</button></div>`;
+  },
   bg(s) {
     const i = PLACES.findIndex(p => p.id === s.id), p = PLACES[i], me = ui.me, mine = owns(me, 'bg', s.id), lack = p.cost - C.ac[me];
     return { cls: 'post', html: `<div class="pic">${Art.meet(i, castOf(me), castOf(other(me)), isNight())}${duo({ rabbit: 'cheer', bear: 'cheer' })}</div><div class="in"><h2>${p.name}</h2><p>${tell(p.say)}</p>${mine ? `<button class="big" data-a="setbg|${s.id}">이 배경 쓰기</button>` : `<button class="big" data-a="buyit|bg|${s.id}" ${lack > 0 ? 'disabled' : ''}>${Art.acorn}${p.cost}개로 사기</button>${lack > 0 ? `<small>도토리 ${lack}개만 더 모으면 살 수 있어요.</small>` : ''}`}<button class="pill" data-a="close">닫기</button></div>` };
   }
 };
 const INIT = {
-  who: () => ({ name: S.people[ui.me]?.name || '' }), word: () => ({ own: '' }), now: w => ({ w }), item: id => ({ id }), bg: id => ({ id }),
+  who: () => ({ name: S.people[ui.me]?.name || '' }), word: () => ({ own: '' }), now: w => ({ w }), item: id => ({ id }), bg: id => ({ id }), hint: id => ({ id }), found: id => ({ id }),
   entry: (_, date) => {
     const d = !date && readDraft(); if (d) return { ...d };
     return { date: date || S.today, back: !!date && date !== S.today, items: [], reg: false, cname: '', u: 'r', ut: false, feel: 'ok', memo: '', together: false };
@@ -357,7 +370,7 @@ function closeSheet() { ui.sheet = null; drawSheet(); }
 /* 저장하지 않고 닫을 때: 오늘의 운동 입력은 적던 것을 남겨 두고, 나머지는 그냥 닫는다 */
 function cancelSheet() { const s = ui.sheet; if (s?.t === 'entry' && !s.back) { keepDraft(); if (s.items.length) setTimeout(() => toast('적던 내용은 남겨 뒀어요. 다시 열면 이어서 적을 수 있어요.'), 0); } const again = s?.t === 'entry'; closeSheet(); if (again) render(); }
 function drawSheet(top) {
-  const box = $('#sheet'), s = ui.sheet; settle(); if (!s) { box.innerHTML = ''; return; }
+  const box = $('#sheet'), s = ui.sheet; settle(); if (!s) { box.innerHTML = ''; hunt(); return; }
   const y = top ? 0 : box.querySelector('.sheet')?.scrollTop || 0; Art.scope('k');
   const r = SHEET[s.t](s), o = typeof r === 'string' ? { html: r, cls: 'sheet' } : { html: r.html, cls: 'sheet card ' + r.cls };
   const old = box.querySelector('.sheet');
@@ -382,6 +395,30 @@ document.addEventListener('mousedown', e => { if (e.target !== document.activeEl
 document.addEventListener('focusin', e => lift(e.target));
 document.addEventListener('focusout', e => { if (isField(e.target)) settle(); });
 addEventListener('resize', () => lift(document.activeElement));
+
+/* ---------- 숨은 소품 찾기 ---------- */
+function feats(w) {
+  const ls = S.logs.filter(l => l.who === w), days = [...new Set(ls.map(l => l.date))].sort(), gap = (a, b) => Math.round((toDate(b) - toDate(a)) / 864e5), weeks = {};
+  let row = days.length ? 1 : 0, run = 1, back = false;
+  for (let i = 1; i < days.length; i++) { const g = gap(days[i - 1], days[i]); run = g === 1 ? run + 1 : 1; row = Math.max(row, run); if (g > 7) back = true; }
+  /* 시각은 그날 바로 적은 기록만 본다. 지난 날짜에 나중에 적은 것은 뺀다 */
+  const hour = ls.filter(l => { const d = new Date(l.at); return l.at && (ymd(d) === l.date); }).map(l => new Date(l.at).getHours());
+  ls.forEach(l => { const k = weeks[monday(l.date)] ||= new Set(); l.kind === 'move' ? k.add(l.title) : l.items.forEach(i => i.done.length && k.add(exOf(i).name)); });
+  return { days, row, back, early: hour.some(h => h >= 4 && h < 7), late: hour.some(h => h >= 22 || h < 4), kinds: Math.max(0, ...Object.values(weeks).map(k => k.size)),
+    both: Object.values(C.days).filter(d => d.rabbit && d.bear).length, words: new Set(S.cheers.filter(c => c.from === w).map(c => c.date)).size, shots: S.shots.filter(x => x.who === w).length, kcal: S.kcal.filter(x => x.who === w).length,
+    sets: ls.reduce((n, l) => n + setsOf(l), 0), km: ls.reduce((n, l) => n + (l.km || 0), 0), earned: Object.values(C.earn).reduce((n, e) => n + e[w], 0), streak: C.streak };
+}
+/* 조건을 채웠으면 내 것으로 남기고 알려 준다. 한 번 찾은 것은 기록을 지워도 남는다. 창이 열려 있거나 글을 적는 중이면 나중에 한다 */
+let huntT = 0, calm = Date.now() + 3500;
+function hunt() {
+  clearTimeout(huntT); huntT = setTimeout(() => {
+    if (!ui.me || mode !== 'ok' || needCast() || ui.sheet || ui.party || document.hidden || isField(document.activeElement)) return;
+    const me = ui.me, left = HIDDEN.filter(h => !owns(me, 'item', h.id)); if (!left.length) return;
+    const m = feats(me), h = left.find(x => x.ok(m)); if (!h) return;
+    Store.set('tickets/' + [me, 'item', h.id].join('-'), { kind: 'item', item: h.id, name: h.name, cost: 0, by: me, at: Date.now(), used: '' });
+    openSheet('found', h.id); SFX.win(); confetti(); render();
+  }, Math.max(800, calm - Date.now()));
+}
 
 /* ---------- 저장과 보상 ---------- */
 function commit(list, together) {
@@ -434,7 +471,7 @@ function sheets() {
   const days = [...keys.values()].sort((a, b) => a[0].localeCompare(b[0]) || two.indexOf(a[1]) - two.indexOf(b[1])).map(([d, w]) => { const ls = logs.filter(l => l.date === d && l.who === w); return { d, w, ls, set: sum(ls, setsOf), min: sum(ls, l => l.min), km: km1(sum(ls, l => l.km)), kc: kcalOf(w, d), ac: C.earn[d]?.[w] || 0, pic: shots.has(w + '-' + d) }; });
   const both = new Set(days.filter(x => x.ls.length && x.w === 'bear' && days.some(y => y.d === x.d && y.w === 'rabbit' && y.ls.length)).map(x => x.d));
   const months = [...new Set(days.map(x => x.d.slice(0, 7)))].flatMap(m => two.map(w => { const a = days.filter(x => x.w === w && x.d.startsWith(m)); return [m, nameOf(w), a.filter(x => x.ls.length).length, [...both].filter(d => d.startsWith(m)).length, sum(a, x => x.set), sum(a, x => x.min), km1(sum(a, x => x.km)), sum(a, x => x.kc), sum(a, x => x.ac), a.filter(x => x.pic).length]; }));
-  const buys = S.tickets.slice().sort((a, b) => a.at - b.at).map(t => [ymd(new Date(t.at)), nameOf(t.by), { item: '소품', bg: '배경' }[t.kind] || '쿠폰', t.name || '', t.cost, t.kind ? '' : t.used || '']);
+  const buys = S.tickets.slice().sort((a, b) => a.at - b.at).map(t => [ymd(new Date(t.at)), nameOf(t.by), HID[t.item] ? '숨은 소품' : { item: '소품', bg: '배경' }[t.kind] || '쿠폰', t.name || '', t.cost, t.kind ? '' : t.used || '']);
   return [
     { name: '운동', cols: [['날짜', 13, 'date'], ['요일', 7, 'mid'], ['이름', 11, 'mid'], ['운동', 24, 'text'], ['세트', 8, 'int'], ['한 세트에', 11, 'int'], ['단위', 7, 'mid'], ['무게(kg)', 10, 'dec'], ['시간(분)', 10, 'int'], ['거리(km)', 10, 'dec'], ['느낌', 12, 'mid'], ['한 줄 남기기', 34, 'text']], rows: moves },
     { name: '하루 정리', cols: [['날짜', 13, 'date'], ['요일', 7, 'mid'], ['이름', 11, 'mid'], ['한 운동', 40, 'text'], ['세트', 8, 'int'], ['시간(분)', 10, 'int'], ['거리(km)', 10, 'dec'], ['소모 칼로리', 13, 'int'], ['받은 도토리', 13, 'int'], ['인증사진', 10, 'mid']], rows: days.map(x => [x.d, dow(x.d), nameOf(x.w), x.ls.map(l => l.title).join(', '), N(x.set), N(x.min), N(x.km), N(x.kc), N(x.ac), x.pic ? '있음' : '']) },
@@ -460,6 +497,7 @@ html = vWho();
     html = { today: vToday, plan: vPlan, log: vLog, shop: vShop }[ui.tab]();
   }
   if (html !== lastHtml) { const at = document.activeElement?.id === 'f-kcal' ? document.activeElement.selectionStart : null; $('#view').innerHTML = html; lastHtml = html; tickClock(); const n = $('#f-nick'); if (n) n.value = ui.nick; const kc = $('#f-kcal'); if (kc) { if (kcDraft() != null) kc.value = kcDraft(); if (at != null) { kc.focus({ preventScroll: true }); kc.setSelectionRange(at, at); } } }
+  hunt();
 
 }
 /* 칼로리를 적는 동안에는 짝꿍 소식이 와도 화면을 다시 그리지 않고, 다 적은 뒤에 그린다 */
@@ -572,6 +610,7 @@ const A = {
     if (!owns(ui.me, 'item', id)) { openSheet('item', id); return; } if (!guard()) return;
     const s = Art.slotOf(id), on = outfit(ui.me)[s] === id; Store.patch('people/' + ui.me, { ['w_' + s]: on ? '' : id }); SFX.tap(); render();
   },
+  wearit(id) { if (!guard()) return; Store.patch('people/' + ui.me, { ['w_' + Art.slotOf(id)]: id }); closeSheet(); SFX.tap(); render(); toast(`${j(HID[id].name, '을', '를')} 입었어요.`); },
   undress() { if (!guard()) return; const was = outfit(ui.me), set = o => { Store.patch('people/' + ui.me, Object.fromEntries(SLOTS.map(s => ['w_' + s, o[s] || '']))); render(); }; set({}); toast('모두 벗었어요.', '되돌리기', () => set(was)); },
   buyit(kind, id) {
     if (!guard()) return; const me = ui.me, t = kind === 'bg' ? PLACES.find(p => p.id === id) : ITEMS[id]; if (!t || owns(me, kind, id) || C.ac[me] < t.cost) return;

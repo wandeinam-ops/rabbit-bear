@@ -177,3 +177,6 @@ img.lost{visibility:hidden}
 .kcl{display:flex;flex-wrap:wrap;justify-content:space-between;gap:0 8px;padding:2px 11px 4px;font-size:13.5px}.kcl b{font-size:14.5px;white-space:nowrap}
 /* 글을 적는 동안: 칸을 위로 올릴 자리를 아래에 만든다 */
 .typing .sheet{height:92%;padding-bottom:90vh}.typing main{padding-bottom:90vh}
+/* 숨은 소품 */
+.hid .q{color:var(--sub)}.hid .q i b{width:74%;aspect-ratio:1;border-radius:50%;border:2px dashed color-mix(in srgb,var(--sub) 45%,transparent);display:grid;place-items:center;font:700 19px/1 var(--b);color:color-mix(in srgb,var(--sub) 80%,transparent)}.qbox{border-radius:26px;background:var(--soft);padding:28px 22px;display:grid;justify-items:center;gap:16px;text-align:center}.qbox b{width:78px;height:78px;border-radius:50%;border:2.5px dashed color-mix(in srgb,var(--sub) 50%,transparent);display:grid;place-items:center;font:700 34px/1 var(--b);color:var(--sub)}.qbox p{font-size:18px;font-weight:600;line-height:1.5;text-wrap:balance;word-break:keep-all}.found{gap:2px;text-align:center}.found b{font-size:22px;margin-top:8px}.found small{font-size:15px;text-wrap:balance;word-break:keep-all}
+@media(min-width:820px){.hid .its{grid-template-columns:repeat(8,minmax(0,1fr))}}@media(min-width:1040px){.hid .its{grid-template-columns:repeat(15,minmax(0,1fr))}}

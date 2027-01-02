@@ -74,3 +74,23 @@ const THEMES = [
   { name: '해돋이 왕국', items: [['crown', '햇살 왕관', 70], ['monocle', '외알 안경', 45], ['medal', '금메달', 50], ['trophy', '트로피', 45], ['gold', '황금 신발', 40]] }
 ];
 const ITEMS = Object.fromEntries(THEMES.flatMap(t => t.items.map(([id, name, cost]) => [id, { id, name, cost, theme: t.name }])));
+
+/* 숨은 소품. 살 수 없고, 조건을 채우면 저절로 나온다. hint 는 찾기 전에, how 는 찾은 뒤에 보여 준다. ok 가 받는 m 은 app.js 의 feats */
+const HIDDEN = [
+  { id: 'sprout', name: '새싹 머리핀', hint: '무엇이든 첫 줄이 제일 어려워요.', how: '첫 운동을 기록했어요.', ok: m => m.days.length >= 1 },
+  { id: 'wings', name: '날개 운동화', hint: '하루, 이틀, 그리고 하루 더.', how: '3일 연속으로 운동했어요.', ok: m => m.row >= 3 },
+  { id: 'dawn', name: '아침 해 머리띠', hint: '해와 누가 먼저 일어나나 겨뤄 보세요.', how: '아침 7시가 되기 전에 운동을 기록했어요.', ok: m => m.early },
+  { id: 'nightcap', name: '별밤 잠모자', hint: '다들 하품하는 시간에도 움직였다면.', how: '밤 10시가 넘어서 운동을 기록했어요.', ok: m => m.late },
+  { id: 'rainbow', name: '무지개 머리띠', hint: '한 주를 여러 가지 색으로 채워 보세요.', how: '한 주에 다섯 가지 운동을 했어요.', ok: m => m.kinds >= 5 },
+  { id: 'hearts', name: '하트 안경', hint: '이건 혼자서는 찾을 수 없어요.', how: '둘 다 운동한 날이 7일이 됐어요.', ok: m => m.both >= 7 },
+  { id: 'blush', name: '발그레 볼', hint: '다정한 말이 쌓이면 볼이 따뜻해져요.', how: '오늘의 한마디를 7일 건넸어요.', ok: m => m.words >= 7 },
+  { id: 'clover', name: '네잎클로버 목걸이', hint: '쉬어도 괜찮아요. 돌아오는 게 행운이니까요.', how: '일주일 넘게 쉬었다가 다시 운동했어요.', ok: m => m.back },
+  { id: 'camera', name: '꼬마 카메라', hint: '남는 건 역시 사진이래요.', how: '인증사진을 10장 남겼어요.', ok: m => m.shots >= 10 },
+  { id: 'flame', name: '불꽃 머리', hint: '얼마나 태웠는지 꼬박꼬박 적어 보세요.', how: '소모 칼로리를 10일 적었어요.', ok: m => m.kcal >= 10 },
+  { id: 'golddb', name: '황금 아령', hint: '세트가 쌓이면 쇠도 금이 된대요.', how: '지금까지 100세트를 했어요.', ok: m => m.sets >= 100 },
+  { id: 'flag', name: '결승 깃발', hint: '걷고 달리다 보면 언젠가 결승선이 나와요.', how: '걷고 달린 거리가 마라톤 한 번(42.195km)을 넘었어요.', ok: m => m.km >= 42.195 },
+  { id: 'acorns', name: '도토리 목걸이', hint: '많이 모으면 목에 걸고 싶어져요.', how: '운동으로 도토리 300개를 모았어요.', ok: m => m.earned >= 300 },
+  { id: 'pompom', name: '응원 폼폼', hint: '한 달 내내 서로의 응원단이 되어 주세요.', how: '둘 다 일주일 목표를 4주 연속 채웠어요.', ok: m => m.streak >= 4 },
+  { id: 'glass', name: '유리 구두', hint: '한 걸음씩 서른 번. 자정이 지나도 사라지지 않아요.', how: '운동한 날이 30일이 됐어요.', ok: m => m.days.length >= 30 }
+];
+const HID = Object.fromEntries(HIDDEN.map(h => [h.id, h]));

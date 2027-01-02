@@ -118,5 +118,5 @@ const Web = (() => {
   async function install() { if (!prompt) return; prompt.prompt(); await prompt.userChoice.catch(() => {}); prompt = null; }
   if ('serviceWorker' in navigator && (location.protocol === 'https:' || location.hostname === '127.0.0.1')) addEventListener('load', () => navigator.serviceWorker.register('sw.js').catch(() => {}));
   addEventListener('fit-install', () => { const el = $('#g-inst'); if (el) el.innerHTML = card(1); });
-  return { ready, link, logout, card, install, standalone, who: () => who, code: () => { const c = clean(LS.get('code')); return c.length === 8 ? spaced(c) : ''; } };
+  return { ios, ready, link, logout, card, install, standalone, who: () => who, code: () => { const c = clean(LS.get('code')); return c.length === 8 ? spaced(c) : ''; } };
 })();

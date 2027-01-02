@@ -194,7 +194,7 @@ function vLog() {
   S.logs.filter(l => l.who === g).sort((a, b) => a.date.localeCompare(b.date) || a.at - b.at).forEach(l => l.items.forEach(i => { if (i.done.length) (growth[i.ex] ||= []).push({ it: i, top: Math.max(...i.done) }); }));
   const gl = Object.values(growth).filter(a => a.length > 1).sort((a, b) => b.length - a.length).slice(0, 8);
   const wd = k => { const d = toDate(k); return `${d.getMonth() + 1}/${d.getDate()}`; };
-  return `<div class="title"><h1>둘의 기록</h1></div><div class="cols ${sel ? '' : 'nosel'}">
+  return `<div class="title row between"><h1>둘의 기록</h1><button class="pill" data-a="excel">${I('down')}엑셀로 받기</button></div><div class="cols ${sel ? '' : 'nosel'}">
 <section class="card"><div class="row between"><button class="rb" data-a="month|-1" aria-label="지난달">${I('left')}</button><h2>${y}년 ${m}월</h2><button class="rb" data-a="month|1" aria-label="다음 달" ${mon >= S.today.slice(0, 7) ? 'disabled style="opacity:.35"' : ''}>${I('right')}</button></div>
 <div class="calg">${ORDER.map(d => `<b>${DOW[d]}</b>`).join('')}${'<span></span>'.repeat(lead)}${Array.from({ length: days }, (_, i) => { const k = `${mon}-${pad(i + 1)}`, d = C.days[k] || {}; return `<button class="${d.rabbit && d.bear ? 'both' : ''} ${k === S.today ? 't' : ''} ${k === sel ? 'sel' : ''}" ${k > S.today ? 'disabled' : ''} data-a="day|${k}" aria-label="${i + 1}일${d.rabbit ? ' ' + esc(nameOf('rabbit')) + ' 운동' : ''}${d.bear ? ' ' + esc(nameOf('bear')) + ' 운동' : ''}">${i + 1}<i>${WHO.map(w => (d[w] ? Art.stamp(w, { key: k }) : '')).join('')}</i></button>`; }).join('')}</div>
 <div class="row wrap sub" style="gap:4px 16px">${WHO.map(w => `<span class="row key">${Art.stamp(w)}${esc(nameOf(w))}</span>`).join('')}<span>칠해진 날은 둘 다 한 날</span></div><small>날짜를 누르면 그날 기록이 나와요.</small></section>
@@ -421,6 +421,28 @@ function vCast() {
 <label for="f-nick">이름이나 애칭<input type="text" id="f-nick" maxlength="8" placeholder="${Art.CH[k].name}" autocomplete="off" enterkeyhint="done"></label><button class="big" data-a="start">이 캐릭터로 시작하기</button></div>`;
 }
 
+/* ---------- 엑셀로 받기: 지금까지의 모든 기록 ---------- */
+function sheets() {
+  const N = v => v || '', dow = d => DOW[toDate(d).getDay()], two = ['bear', 'rabbit'], km1 = v => Math.round(v * 10) / 10, sum = (a, f) => a.reduce((n, x) => n + (f(x) || 0), 0);
+  const logs = S.logs.slice().sort((a, b) => a.date.localeCompare(b.date) || a.at - b.at), shots = new Set(S.shots.map(x => x.who + '-' + x.date));
+  const moves = logs.flatMap(l => {
+    const base = [l.date, dow(l.date), nameOf(l.who)], end = i => [FEELS[l.feel] || '', i ? '' : l.memo || ''], its = l.kind === 'move' ? [] : l.items.filter(i => i.done.length);
+    if (!its.length) return [[...base, l.title, '', '', '', '', N(l.min), N(l.km), ...end(0)]];
+    return its.map((i, n) => { const e = exOf(i), same = i.done.every(x => x === i.done[0]); return [...base, e.name, i.done.length, same ? i.done[0] : i.done.join(', '), unit(e), N(i.kg), n ? '' : N(l.min), '', ...end(n)]; });
+  });
+  const keys = new Map(); const on = (d, w) => keys.set(d + w, [d, w]); logs.forEach(l => on(l.date, l.who)); S.kcal.forEach(x => on(x.date, x.who)); S.shots.forEach(x => on(x.date, x.who));
+  const days = [...keys.values()].sort((a, b) => a[0].localeCompare(b[0]) || two.indexOf(a[1]) - two.indexOf(b[1])).map(([d, w]) => { const ls = logs.filter(l => l.date === d && l.who === w); return { d, w, ls, set: sum(ls, setsOf), min: sum(ls, l => l.min), km: km1(sum(ls, l => l.km)), kc: kcalOf(w, d), ac: C.earn[d]?.[w] || 0, pic: shots.has(w + '-' + d) }; });
+  const both = new Set(days.filter(x => x.ls.length && x.w === 'bear' && days.some(y => y.d === x.d && y.w === 'rabbit' && y.ls.length)).map(x => x.d));
+  const months = [...new Set(days.map(x => x.d.slice(0, 7)))].flatMap(m => two.map(w => { const a = days.filter(x => x.w === w && x.d.startsWith(m)); return [m, nameOf(w), a.filter(x => x.ls.length).length, [...both].filter(d => d.startsWith(m)).length, sum(a, x => x.set), sum(a, x => x.min), km1(sum(a, x => x.km)), sum(a, x => x.kc), sum(a, x => x.ac), a.filter(x => x.pic).length]; }));
+  const buys = S.tickets.slice().sort((a, b) => a.at - b.at).map(t => [ymd(new Date(t.at)), nameOf(t.by), { item: '소품', bg: '배경' }[t.kind] || '쿠폰', t.name || '', t.cost, t.kind ? '' : t.used || '']);
+  return [
+    { name: '운동', cols: [['날짜', 13, 'date'], ['요일', 7, 'mid'], ['이름', 11, 'mid'], ['운동', 24, 'text'], ['세트', 8, 'int'], ['한 세트에', 11, 'int'], ['단위', 7, 'mid'], ['무게(kg)', 10, 'dec'], ['시간(분)', 10, 'int'], ['거리(km)', 10, 'dec'], ['느낌', 12, 'mid'], ['한 줄 남기기', 34, 'text']], rows: moves },
+    { name: '하루 정리', cols: [['날짜', 13, 'date'], ['요일', 7, 'mid'], ['이름', 11, 'mid'], ['한 운동', 40, 'text'], ['세트', 8, 'int'], ['시간(분)', 10, 'int'], ['거리(km)', 10, 'dec'], ['소모 칼로리', 13, 'int'], ['받은 도토리', 13, 'int'], ['인증사진', 10, 'mid']], rows: days.map(x => [x.d, dow(x.d), nameOf(x.w), x.ls.map(l => l.title).join(', '), N(x.set), N(x.min), N(x.km), N(x.kc), N(x.ac), x.pic ? '있음' : '']) },
+    { name: '월별 정리', cols: [['달', 14, 'month'], ['이름', 11, 'mid'], ['운동한 날', 11, 'int'], ['둘 다 한 날', 12, 'int'], ['세트', 9, 'int'], ['시간(분)', 10, 'int'], ['거리(km)', 10, 'dec'], ['소모 칼로리', 13, 'int'], ['받은 도토리', 13, 'int'], ['인증사진', 10, 'int']], rows: months },
+    { name: '도토리 쓴 내역', cols: [['산 날', 13, 'date'], ['이름', 11, 'mid'], ['종류', 9, 'mid'], ['내용', 26, 'text'], ['도토리', 9, 'int'], ['쿠폰 쓴 날', 13, 'date']], rows: buys }
+  ].filter(s => s.rows.length);
+}
+
 /* ---------- 그리기 ---------- */
 let lastHtml = '';
 function render() {
@@ -464,6 +486,14 @@ const A = {
   toast() { $('#toast').hidden = true; toastDo?.(); toastDo = null; },
   install() { Web.install().then(() => { lastHtml = ''; render(); }); }, noinst() { LS.set('noinst', 1); lastHtml = ''; render(); if (ui.sheet) drawSheet(); },
   invite() { const u = Web.link(); navigator.clipboard.writeText(u).then(() => toast('링크를 복사했어요. 상대 폰에서 열고 각자 코드를 넣으면 돼요.'), () => toast(u, '', null, 15000)); },
+  async excel() {
+    const list = sheets(); if (!list.length) { toast('아직 받을 기록이 없어요. 운동을 하나 남긴 뒤에 받아 보세요.'); return; }
+    const name = `말랑탄탄 기록 ${S.today}.xlsx`, blob = Excel.make(list), file = new File([blob], name, { type: blob.type });
+    const save = () => { const a = document.createElement('a'); a.href = URL.createObjectURL(blob); a.download = name; document.body.append(a); a.click(); a.remove(); setTimeout(() => URL.revokeObjectURL(a.href), 60000); toast('엑셀 파일을 받았어요. 다운로드 폴더에서 열어 보세요.'); };
+    /* 아이폰의 홈 화면 앱은 내려받기가 막힐 때가 있어서 공유 창으로 저장한다 */
+    if (!Web.ios || !navigator.canShare?.({ files: [file] })) { save(); return; }
+    try { await navigator.share({ files: [file] }); } catch (e) { if (e?.name !== 'AbortError') save(); }
+  },
   mycode() { const c = Web.code(); if (!c) { toast('이 폰에는 코드가 남아 있지 않아요.'); return; } toast(`내 코드는 ${c}`, '복사', () => navigator.clipboard.writeText(c).then(() => toast('코드를 복사했어요.'), () => {})); },
   logout() { const n = Store.left(); if (n && !ui.sure) { ui.sure = 1; toast(`아직 올리지 못한 기록이 ${n}개 있어요. 지금 나가면 사라져요.`, '그래도 나가기', () => Web.logout()); return; } Web.logout(); },
   hop(w, el) { const c = el.querySelector('.ch'); c.classList.remove('hop'); void c.getBoundingClientRect(); c.classList.add('hop'); setTimeout(() => c.classList.remove('hop'), 560); SFX.tap(); if (ui.tab === 'today' && !ui.sheet && !ui.party && el.closest('#view')) openSheet('now', w); },

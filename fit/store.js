@@ -106,7 +106,7 @@ const Store = (() => {
   /* ---------- 사진 ---------- */
   const signs = LS.get('signs', {}); let asks = new Set(), asking = 0;
   const local = {};
-  const path = id => `${uid}/${id}.jpg`;
+  const path = id => `${id}.jpg`;
   function photoUrl(id) {
     if (local[id]) return local[id];
     const s = signs[id]; if (s && s.u && s.t > Date.now() + 864e5) return s.u;

@@ -1,5 +1,5 @@
 /* 신호가 없어도 앱이 열리도록 앱 파일과 본 적 있는 사진을 폰에 담아 둔다 */
-const V = 'fit-app-12', PH = 'fit-photos-1';
+const V = 'fit-app-13', PH = 'fit-photos-1';
 const FILES = ['./', 'index.html', 'style.css', 'web.css', 'fonts/fitseed-400.woff2', 'fonts/fitseed-700.woff2', 'data.js', 'logic.js', 'art.js', 'vendor/supabase.js', 'store.js', 'web.js', 'app.js', 'manifest.webmanifest', 'icons/icon-192.png', 'icons/icon-512.png', 'icons/apple.png'];
 self.addEventListener('install', e => e.waitUntil(caches.open(V).then(c => c.addAll(FILES.map(f => new Request(f, { cache: 'reload' })))).then(() => self.skipWaiting())));
 self.addEventListener('activate', e => e.waitUntil(caches.keys().then(ks => Promise.all(ks.filter(k => k.startsWith('fit-') && ![V, PH].includes(k)).map(k => caches.delete(k)))).then(() => self.clients.claim())));

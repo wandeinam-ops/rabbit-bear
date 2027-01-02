@@ -285,9 +285,8 @@ const SHEET = {
   who(s) {
     return head('내 정보') + `<label for="f-name">이름이나 애칭<input type="text" id="f-name" data-f="name" maxlength="8" value="${esc(s.name)}" placeholder="${esc(Art.CH[castOf(ui.me)].name)}" autocomplete="off"></label>
 <div class="fl">캐릭터${casts(castOf(ui.me))}</div>
-<div class="fl">이 폰으로 지금 기록하는 사람<div class="seg">${[ui.me, other(ui.me)].map(w => `<button class="grow" aria-pressed="${ui.me === w}" data-a="iam|${w}">${esc(nameOf(w))}</button>`).join('')}</div></div>
 <div class="row wrap between"><span>일주일 목표</span>${stepper('goal', goalOf(ui.me) + '일', '목표', 1, 1, 7)}</div>${tog('sound', sound, '효과음 켜기')}<button class="big" data-a="savewho">저장</button>
-<div class="chips"><button class="pill" data-a="invite">${I('swap')}다른 폰 연결 링크</button><button class="pill" data-a="logout">로그아웃</button></div>${Web.card()}`;
+<div class="chips"><button class="pill" data-a="mycode">내 코드 보기</button><button class="pill" data-a="invite">${I('swap')}앱 링크 복사</button><button class="pill" data-a="logout">로그아웃</button></div>${Web.card()}`;
   },
   word(s) {
     return head('오늘의 한마디') + `<p class="sub">고르면 ${esc(j(nameOf(ui.me), '이', '가'))} 말해요. ${esc(nameOf(other(ui.me)))} 화면에도 오늘 하루 떠 있어요.</p><div class="cheers">${Object.entries(CHEERS).map(([k, v]) => `<button class="pill" data-a="cheer|${k}">${v}</button>`).join('')}</div>
@@ -464,7 +463,8 @@ const A = {
   },
   toast() { $('#toast').hidden = true; toastDo?.(); toastDo = null; },
   install() { Web.install().then(() => { lastHtml = ''; render(); }); }, noinst() { LS.set('noinst', 1); lastHtml = ''; render(); if (ui.sheet) drawSheet(); },
-  invite() { const u = Web.link(); navigator.clipboard.writeText(u).then(() => toast('링크를 복사했어요. 상대 폰에서 열고 같은 계정으로 로그인하면 돼요.'), () => toast(u, '', null, 15000)); },
+  invite() { const u = Web.link(); navigator.clipboard.writeText(u).then(() => toast('링크를 복사했어요. 상대 폰에서 열고 각자 코드를 넣으면 돼요.'), () => toast(u, '', null, 15000)); },
+  mycode() { const c = Web.code(); if (!c) { toast('이 폰에는 코드가 남아 있지 않아요.'); return; } toast(`내 코드는 ${c}`, '복사', () => navigator.clipboard.writeText(c).then(() => toast('코드를 복사했어요.'), () => {})); },
   logout() { const n = Store.left(); if (n && !ui.sure) { ui.sure = 1; toast(`아직 올리지 못한 기록이 ${n}개 있어요. 지금 나가면 사라져요.`, '그래도 나가기', () => Web.logout()); return; } Web.logout(); },
   hop(w, el) { const c = el.querySelector('.ch'); c.classList.remove('hop'); void c.getBoundingClientRect(); c.classList.add('hop'); setTimeout(() => c.classList.remove('hop'), 560); SFX.tap(); if (ui.tab === 'today' && !ui.sheet && !ui.party && el.closest('#view')) openSheet('now', w); },
   cast(k) {
@@ -582,17 +582,16 @@ addEventListener('fit-install', () => { if (mode !== 'load') { lastHtml = ''; re
 
 /* ---------- 시작 ---------- */
 async function start(d = {}) {
-  ui.me = WHO.includes(mem.get('me')) ? mem.get('me') : null;
+  ui.me = null;
   mem.set('ses', null);
   if (d.tab) ui.tab = d.tab;
   const r = await Store.open(soon, (e, again) => toast(e?.code === 'full' ? '이 폰의 저장 공간이 가득 찼어요.' : '저장소가 기록 하나를 받지 않았어요. 방금 적은 내용을 확인해 주세요.'), m => {
-    const first = mode === 'load'; if (m === 'slow') { note('기록을 아직 불러오지 못했어요. 연결되면 바로 채워져요.'); return; }
+    ui.me = Web.who(); const first = mode === 'load'; if (m === 'slow') { note('기록을 아직 불러오지 못했어요. 연결되면 바로 채워져요.'); return; }
     if (mode === m) return; mode = m;
     note({ off: '오프라인이에요. 기록은 이 폰에 담아 두었다가 연결되면 올려요.', lost: '저장소가 답하지 않아요. 기록은 이 폰에 담아 두고 있어요. 계속되면 Supabase에서 멈췄는지 확인해 주세요.' }[m]);
-    if (!ui.me && uid && S.members[uid]) ui.me = S.members[uid].who;
     if (first) { render(); if (d.sheet && SHEET[d.sheet.t] && ui.me) { ui.sheet = d.sheet; drawSheet(true); } }
   });
-  uid = r.uid; if (!ui.me && uid && S.members[uid] && WHO.includes(S.members[uid].who)) { ui.me = S.members[uid].who; render(); }
+  uid = r.uid;
 }
 const hot = window.claude?.hot;
 hot?.snapshot?.(() => ({ tab: ui.tab, sheet: ui.sheet }));

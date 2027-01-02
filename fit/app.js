@@ -610,6 +610,26 @@ setInterval(() => { if (mode === 'load') return; if (ymd(new Date()) !== S.today
 
 addEventListener('fit-install', () => { if (mode !== 'load') { lastHtml = ''; render(); } });
 
+/* ---------- 뒤로가기 (안드로이드) ----------
+   열린 창이 있으면 창부터 닫고, 없으면 한 번 물어본다. 안내가 떠 있는 동안 한 번 더 누르면 앱이 꺼진다 */
+if (/Android/i.test(navigator.userAgent)) {
+  const ASK = 3000, CW = 'CloseWatcher' in window; let armed = false, wait = 0;
+  const arm = () => {
+    clearTimeout(wait); wait = 0; if (armed) return; armed = true;
+    if (CW) new CloseWatcher().onclose = back; else if (!history.state?.back) history.pushState({ back: 1 }, '');
+  };
+  const back = () => {
+    if (!armed) return; armed = false;
+    if (ui.party) { A.endparty(); arm(); return; }
+    if (ui.sheet) { cancelSheet(); arm(); return; }
+    toast('정말 종료하시겠어요? 한 번 더 누르면 꺼져요.', '', null, ASK); wait = setTimeout(arm, ASK);
+  };
+  if (!CW) addEventListener('popstate', back);
+  /* 안내가 뜬 뒤 화면을 만지면 계속 쓰려는 것이므로 처음으로 되돌린다 */
+  document.addEventListener('pointerdown', () => { if (wait) { $('#toast').hidden = true; arm(); } }, true);
+  arm();
+}
+
 /* ---------- 시작 ---------- */
 async function start(d = {}) {
   ui.me = null;

@@ -1,0 +1,6 @@
+/* 홈 화면 앱에서만 필요한 것 */
+.hero{height:calc(clamp(300px,45vh,350px) + env(safe-area-inset-top,0px))}@media(min-width:820px){.hero{height:380px}}.hero header{top:calc(16px + env(safe-area-inset-top,0px))}.sky{top:calc(82px + env(safe-area-inset-top,0px))}.title{padding-top:calc(30px + env(safe-area-inset-top,0px))}.start .title{padding-top:0}
+body{overscroll-behavior-y:contain;-webkit-user-select:none;user-select:none}input,textarea{-webkit-user-select:text;user-select:text}img{-webkit-touch-callout:default}
+.gate{max-width:1080px;margin:0 auto;padding:0 16px 40px}.gate .card{max-width:520px;margin:auto}.gate h1{font-size:25px}.gate form{display:grid;gap:14px}.gate label{display:grid;gap:7px;font-size:14px;color:var(--sub)}
+.gate input{width:100%;min-height:52px;border:1.5px solid var(--line);border-radius:14px;background:var(--card);padding:10px 14px;font-size:16px;color:var(--ink)}#gmsg{color:light-dark(#b3261e,#ffb4a8);font-size:15px}#gmsg:empty{display:none}
+a.big{text-decoration:none}.busy{opacity:.6}.inst img{border-radius:16px;flex:none}.inst .row{align-items:center}
